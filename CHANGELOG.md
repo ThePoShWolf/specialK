@@ -17,6 +17,7 @@ Releases are tagged `vMAJOR.MINOR.PATCH`. The version lives in `src/specialK.psd
 - Completion setup with `-ToProfile` is idempotent and supports `-WhatIf`
 - Import warns when an alias `k` hides the `k` function
 - Devcontainer trimmed and given Docker-in-Docker and kind for a local cluster
+- `k top node` shows the CPU and memory percentages with older kubectl, which prints `CPU%`/`MEMORY%` headers
 - TODO (Anthony): reword
 
 ## Earlier releases

@@ -5,6 +5,9 @@ function ConvertFrom-KubectlTable {
         because values can be empty in the data lines. Data lines shorter than the header are padded,
         never dropped, so a missing trailing value is an empty property.
         Columns listed in ConvertTo-KubectlValue become typed values that still print as kubectl printed them.
+        Older kubectl prints the top node percent columns as CPU% and MEMORY%; they are renamed to CPU(%) and
+        MEMORY(%) (after the column positions are found) so property names, typing and the format view are the
+        same whichever kubectl produced the table.
     #>
     [CmdletBinding()]
     param(
@@ -20,7 +23,9 @@ function ConvertFrom-KubectlTable {
         }
         $line
     }
-    $rows -replace ' +;', ';' | ForEach-Object { $_.Trim() } | ConvertFrom-Csv -Delimiter ';' | ForEach-Object {
+    $rows = @($rows -replace ' +;', ';' | ForEach-Object { $_.Trim() })
+    $rows[0] = $rows[0] -replace '(?<=^|;)CPU%(?=;|$)', 'CPU(%)' -replace '(?<=^|;)MEMORY%(?=;|$)', 'MEMORY(%)'
+    $rows | ConvertFrom-Csv -Delimiter ';' | ForEach-Object {
         $_.PSObject.TypeNames.Insert(0, $TypeName)
         foreach ($property in $_.PSObject.Properties) {
             $property.Value = ConvertTo-KubectlValue -Text $property.Value -Column $property.Name

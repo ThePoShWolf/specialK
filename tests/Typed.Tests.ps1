@@ -349,6 +349,28 @@ d      1/1     Running   0             120d
         $node.'MEMORY(bytes)'.ToString() | Should -BeExactly '1024Mi'
     }
 
+    It 'reads the old kubectl top node header (CPU% / MEMORY%) as the same objects' {
+        # top-node-legacy.txt is deliberately not in fixtures.json: it must not become a second view
+        $legacy = [System.IO.File]::ReadAllText((Join-Path $script:FixtureDir 'top-node-legacy.txt'))
+        Set-FakeKubectl -Arguments 'top', 'node' -Text $legacy
+        $old = @(k top node)[0]
+        Set-FakeKubectl -Arguments 'top', 'node' -Fixture 'top-node'
+        $new = @(k top node)[0]
+
+        ($old.PSObject.Properties.Name -join '|') | Should -Be 'NAME|CPU(cores)|CPU(%)|MEMORY(bytes)|MEMORY(%)'
+        $old.PSObject.TypeNames[0] | Should -Be 'top-node'
+        ($old.'CPU(%)').Value | Should -Be 5
+        ($old.'MEMORY(%)').Value | Should -Be 26
+        $old.'CPU(%)'.GetType().Name | Should -Be 'KubectlValue'
+        $old.'MEMORY(%)'.GetType().Name | Should -Be 'KubectlValue'
+        foreach ($name in $new.PSObject.Properties.Name) {
+            "$($old.$name)" | Should -BeExactly "$($new.$name)"
+        }
+        $shown = $old | Format-Table | Out-String -Width 200
+        $shown | Should -Match '5%'
+        $shown | Should -Match '26%'
+    }
+
     It 'sorts events by last seen as a duration' {
         $events = @(k get events)
         $sorted = @($events | Sort-Object 'LAST SEEN')
